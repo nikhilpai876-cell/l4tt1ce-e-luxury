@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Users {
+  id                    String   @id @default(uuid()) @db.Uuid
+  email                 String   @unique
+  stripe_customer_id    String?
+  default_payment_token String?
+  shipping_metadata     Json?
+  Orders                Orders[]
+}
+
+enum ExclusivityLevel {
+  public
+  archive
+}
+
+model Products {
+  id                String             @id @default(uuid()) @db.Uuid
+  slug              String             @unique
+  title             String
+  base_price_cents  Int
+  exclusivity_level ExclusivityLevel   @default(public)
+  is_active         Boolean            @default(true)
+  Product_Variants  Product_Variants[]
+  Media_Assets      Media_Assets[]
+}
+
+model Product_Variants {
+  id          String   @id @default(uuid()) @db.Uuid
+  product_id  String   @db.Uuid
+  sku         String   @unique
+  stock_count Int
+  attributes  Json?
+  product     Products @relation(fields: [product_id], references: [id], onDelete: Cascade)
+}
+
+model Media_Assets {
+  id                 String   @id @default(uuid()) @db.Uuid
+  product_id         String   @db.Uuid
+  cdn_uri            String
+  resolution_profile String
+  sort_order         Int
+  product            Products @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id])
+}
+
+enum OrderStatus {
+  pending
+  processing
+  failed
+}
+
+model Orders {
+  id                 String      @id @default(uuid()) @db.Uuid
+  user_id            String      @db.Uuid
+  stripe_intent_id   String      @unique
+  total_amount_cents Int
+  status             OrderStatus @default(pending)
+  user               Users       @relation(fields: [user_id], references: [id])
+}
